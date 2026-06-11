@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("user")
+  createdAt DateTime @default(now())
+
+  groupPredictions     GroupPrediction[]
+  bestThirdPredictions BestThirdPrediction[]
+  knockoutPredictions  KnockoutPrediction[]
+}
+
+model Group {
+  id    String @id
+  name  String
+  teams Team[]
+
+  groupPredictions GroupPrediction[]
+}
+
+model Team {
+  id      String @id @default(cuid())
+  name    String @unique
+  flag    String
+  groupId String
+  group   Group  @relation(fields: [groupId], references: [id])
+
+  finalPosition    Int?
+  isThirdAdvancing Boolean @default(false)
+}
+
+model GroupPrediction {
+  id      String @id @default(cuid())
+  userId  String
+  user    User   @relation(fields: [userId], references: [id])
+  groupId String
+  group   Group  @relation(fields: [groupId], references: [id])
+
+  firstPlaceId  String
+  secondPlaceId String
+
+  @@unique([userId, groupId])
+}
+
+model BestThirdPrediction {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+  teamId String
+
+  @@unique([userId, teamId])
+}
+
+model KnockoutMatch {
+  id     String @id @default(cuid())
+  round  String
+  slot   Int
+
+  team1Id  String?
+  team2Id  String?
+  winnerId String?
+
+  predictions KnockoutPrediction[]
+
+  @@unique([round, slot])
+}
+
+model KnockoutPrediction {
+  id      String @id @default(cuid())
+  userId  String
+  user    User   @relation(fields: [userId], references: [id])
+  matchId String
+  match   KnockoutMatch @relation(fields: [matchId], references: [id])
+
+  predictedWinnerId String
+
+  @@unique([userId, matchId])
+}
+
+model AppSettings {
+  id              String  @id @default("main")
+  phase           String  @default("group")
+  groupLocked     Boolean @default(false)
+  knockoutEnabled Boolean @default(false)
+}
